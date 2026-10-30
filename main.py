@@ -1,8 +1,7 @@
-from fastapi import FastAPI, HTTPException
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel
-
-
-VALID_STATUSES = {"new", "in_progress", "completed"}
 
 
 class RequestCreate(BaseModel):
@@ -10,19 +9,21 @@ class RequestCreate(BaseModel):
     contact: str
     message: str
 
+
 class RequestUpdate(BaseModel):
-    status: str
+    status: Literal["new", "in_progress", "completed"]
 
 
 app = FastAPI()
 requests_db: dict[int, dict[str, str | int]] = {}
 next_request_id = 1
 
+
 @app.get("/")
 async def root() -> dict[str, str]:
     return {"message": "Hello World"}
 
-@app.post("/requests")
+@app.post("/requests", status_code=status.HTTP_201_CREATED)
 async def create_request(request_data: RequestCreate) -> dict[str, str | int]:
     global next_request_id
 
@@ -44,24 +45,20 @@ async def get_all_requests() -> list[dict[str, str | int]]:
 @app.get("/requests/{request_id}")
 async def get_request(request_id: int) -> dict[str, str | int]:
     if request_id not in requests_db:
-        raise HTTPException(status_code=404, detail="Request id does not exist")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Request id does not exist")
 
     return requests_db[request_id]
 
 @app.patch("/requests/{request_id}")
 async def update_request(request_id: int, request_data: RequestUpdate) -> dict[str, str | int]:
     if request_id not in requests_db:
-        raise HTTPException(status_code=404, detail="Request id does not exist")
-    if request_data.status not in VALID_STATUSES:
-        raise HTTPException(status_code=422, detail="Request status is not valid")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Request id does not exist")
 
     requests_db[request_id]["status"] = request_data.status
     return requests_db[request_id]
 
-@app.delete("/requests/{request_id}")
-async def delete_request(request_id: int) -> dict[str, str | int]:
+@app.delete("/requests/{request_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_request(request_id: int) -> None:
     if request_id not in requests_db:
-        raise HTTPException(status_code=404, detail="Request id does not exist")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Request id does not exist")
     del requests_db[request_id]
-
-    return {"message": "Request deleted", "id": request_id}
