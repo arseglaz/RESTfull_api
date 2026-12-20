@@ -1,0 +1,16 @@
+name: requests-api
+
+services:
+  database:
+    image: postgres:18-alpine
+    ports:
+      - "127.0.0.1:5445:5432"
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: db
+    volumes:
+      - db_postgres_data:/var/lib/postgresql
+
+volumes:
+  db_postgres_data:
